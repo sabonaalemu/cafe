@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><h1>Tables</h1><div>
+  <a class="btn btn-outline-secondary" href="{% url 'reservation_add' %}">Reserve</a>
+  {% if user.is_manager_up %}<a class="btn btn-brand" href="{% url 'table_add' %}">Add table</a>{% endif %}
+</div></div>
+<div class="row g-3">
+{% for t in tables %}
+  <div class="col-6 col-md-4 col-xl-3"><div class="card table-card {{ t.state }}"><div class="card-body">
+    <h2 class="h5">{{ t }}</h2>
+    <p class="mb-1">{{ t.seats }} seats{% if t.location %} · {{ t.location }}{% endif %}</p>
+    <p class="text-capitalize fw-bold">{{ t.state }}</p>
+    {% for o in t.open_orders %}<a class="d-block" href="{% url 'order_detail' o.pk %}">{{ o }}</a>{% endfor %}
+    {% if t.booking %}<p class="small mb-1">{{ t.booking.customer_name }} at {{ t.booking.reserved_for|date:"H:i" }}</p>{% endif %}
+    <a class="btn btn-sm btn-outline-primary mt-2" href="{% url 'pos' %}?table={{ t.pk }}">New order</a>
+    {% if user.is_manager_up %}
+      <a class="btn btn-sm btn-light mt-2" href="{% url 'table_edit' t.pk %}">Edit</a>
+      <a class="btn btn-sm btn-light mt-2 text-danger" href="{% url 'table_delete' t.pk %}">Delete</a>
+    {% endif %}
+  </div></div></div>
+{% empty %}<p class="text-muted">No tables yet.</p>
+{% endfor %}
+</div>
+{% endblock %}

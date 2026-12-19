@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<div class="page-head"><h1>{% if order %}Edit {{ order }}{% else %}Point of Sale{% endif %}</h1></div>
+<div class="row g-3">
+  <section class="col-lg-7 col-xl-8">
+    <input class="form-control mb-2" id="productSearch" placeholder="Search products">
+    <div class="d-flex flex-wrap gap-2 mb-3" id="categoryFilter">
+      <button type="button" class="btn btn-sm btn-brand" data-category="">All</button>
+      {% for c in categories %}<button type="button" class="btn btn-sm btn-outline-secondary" data-category="{{ c.pk }}">{{ c.name }}</button>{% endfor %}
+    </div>
+    <div class="product-grid" id="productGrid"></div>
+  </section>
+  <aside class="col-lg-5 col-xl-4"><div class="card cart"><div class="card-body">
+    <div class="row g-2">
+      <div class="col-6"><select class="form-select" id="orderType"><option value="takeaway">Takeaway</option><option value="dine_in">Dine in</option></select></div>
+      <div class="col-6"><select class="form-select" id="tableId"><option value="">Table…</option>{% for t in tables %}<option value="{{ t.pk }}">{{ t }}</option>{% endfor %}</select></div>
+      <div class="col-12"><select class="form-select" id="customerId"><option value="">Walk-in customer</option>{% for c in customers %}<option value="{{ c.pk }}">{{ c }}</option>{% endfor %}</select></div>
+    </div>
+    <div id="cartItems" class="my-3"></div>
+    <label class="form-label">Discount %</label>
+    <input class="form-control mb-2" id="discount" type="number" min="0" max="100" step="0.01" {% if not user.can_take_payment %}disabled{% endif %}>
+    <input class="form-control mb-3" id="notes" maxlength="200" placeholder="Order note">
+    <dl class="totals">
+      <dt>Subtotal</dt><dd id="subtotal"></dd><dt>Discount</dt><dd id="discountAmount"></dd>
+      <dt>Tax</dt><dd id="tax"></dd><dt class="grand">Total</dt><dd class="grand" id="total"></dd>
+    </dl>
+    {% if user.can_take_payment %}
+    <div class="row g-2 mb-2">
+      <div class="col-5"><select class="form-select" id="method"><option value="cash">Cash</option><option value="card">Card</option></select></div>
+      <div class="col-7"><input class="form-control" id="tendered" type="number" min="0" step="0.01" placeholder="Cash received">
+        <input class="form-control d-none" id="reference" maxlength="50" placeholder="Card reference"></div>
+    </div>
+    <p class="text-end mb-2">Change: <strong id="change">0.00</strong></p>
+    <button class="btn btn-success w-100 mb-2" id="payButton">Pay &amp; print receipt</button>
+    {% endif %}
+    <button class="btn btn-outline-secondary w-100" id="holdButton">Save order (pay later)</button>
+    <div class="alert alert-danger mt-3 d-none" id="posError" role="alert"></div>
+  </div></div></aside>
+</div>
+{% csrf_token %}
+{{ pos_data|json_script:"pos-data" }}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/pos.js' %}"></script>{% endblock %}

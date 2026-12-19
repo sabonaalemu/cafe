@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load cafe_tags %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ order }} <span class="badge status-{{ order.status }}">{{ order.get_status_display }}</span></h1>
+  <div>
+    {% if order.is_editable %}<a class="btn btn-outline-primary" href="{% url 'pos' %}?order={{ order.pk }}">Edit items</a>{% endif %}
+    <a class="btn btn-outline-secondary" href="{% url 'receipt' order.pk %}"><i class="bi bi-printer"></i> Receipt</a>
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card"><div class="card-body table-responsive">
+    <p class="text-muted">{{ order.created_at|date:"d M Y H:i" }} · {{ order.get_order_type_display }}{% if order.table %} · {{ order.table }}{% endif %} · {{ order.customer.name|default:"Walk-in customer" }}</p>
+    {% if order.notes %}<p>Note: {{ order.notes }}</p>{% endif %}
+    <table class="table"><thead><tr><th>Item</th><th>Price</th><th>Qty</th><th class="text-end">Total</th></tr></thead>
+      <tbody>{% for i in order.items.all %}<tr><td>{{ i.name }}</td><td>{{ i.unit_price|money }}</td><td>{{ i.quantity }}</td><td class="text-end">{{ i.line_total|money }}</td></tr>{% endfor %}</tbody></table>
+    <dl class="totals">
+      <dt>Subtotal</dt><dd>{{ order.subtotal|money }}</dd>
+      <dt>Discount ({{ order.discount_percent }}%)</dt><dd>-{{ order.discount_amount|money }}</dd>
+      <dt>Tax ({{ order.tax_percent }}%)</dt><dd>{{ order.tax_amount|money }}</dd>
+      <dt class="grand">Grand total</dt><dd class="grand">{{ cafe.currency }} {{ order.total|money }}</dd>
+    </dl>
+  </div></div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-body">
+    <p>Payment: <strong>{{ order.get_payment_status_display }}</strong></p>
+    {% for value, label in next_steps %}
+      <form method="post" action="{% url 'order_status' order.pk %}" class="mb-2">{% csrf_token %}
+        <input type="hidden" name="status" value="{{ value }}"><button class="btn btn-brand w-100">{{ label }}</button></form>
+    {% endfor %}
+    {% if order.payment_status == "unpaid" and order.status != "cancelled" and user.can_take_payment %}
+      <hr>
+      <form method="post" action="{% url 'order_pay' order.pk %}">{% csrf_token %}
+        <label class="form-label">Method</label>
+        <select class="form-select mb-2" name="method"><option value="cash">Cash</option><option value="card">Card</option></select>
+        <input class="form-control mb-2" type="number" step="0.01" min="0" name="tendered" placeholder="Cash received">
+        <input class="form-control mb-2" name="reference" placeholder="Card reference (optional)">
+        <button class="btn btn-success w-100">Record payment</button>
+      </form>
+    {% endif %}
+    {% if order.status != "cancelled" %}
+      <form method="post" action="{% url 'order_cancel' order.pk %}" class="mt-3" onsubmit="return confirm('Cancel this order?')">{% csrf_token %}
+        <button class="btn btn-outline-danger w-100">Cancel order</button></form>
+    {% endif %}
+  </div></div></div>
+</div>
+{% endblock %}

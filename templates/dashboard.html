@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load cafe_tags %}
+{% block content %}
+<div class="page-head"><h1>Dashboard</h1><a class="btn btn-brand" href="{% url 'pos' %}">New order</a></div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-4"><div class="card stat"><small>Total sales</small><b>{{ cafe.currency }} {{ total_sales|money }}</b></div></div>
+  <div class="col-6 col-lg-4"><div class="card stat"><small>Today's revenue</small><b>{{ cafe.currency }} {{ daily|money }}</b></div></div>
+  <div class="col-6 col-lg-4"><div class="card stat"><small>This month</small><b>{{ cafe.currency }} {{ monthly|money }}</b></div></div>
+  <div class="col-6 col-lg-4"><div class="card stat"><small>Total orders</small><b>{{ order_count }}</b></div></div>
+  <div class="col-6 col-lg-4"><div class="card stat"><small>Total customers</small><b>{{ customer_count }}</b></div></div>
+  <div class="col-6 col-lg-4"><div class="card stat"><small>Available products</small><b>{{ product_count }}</b></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card h-100"><div class="card-body"><h2 class="h6">Revenue, last 7 days</h2><canvas id="revenueChart"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body"><h2 class="h6">Payment methods, this month</h2><canvas id="methodChart"></canvas></div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body"><h2 class="h6">Top products, this month</h2><canvas id="productChart"></canvas></div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <h2 class="h6">Low-stock alerts</h2>
+    <ul class="list-group list-group-flush">
+      {% for item in low_stock %}<li class="list-group-item d-flex justify-content-between"><span>{{ item.name }}</span><span class="badge text-bg-danger">{{ item.quantity }} {{ item.unit }}</span></li>
+      {% empty %}<li class="list-group-item text-muted">All stock levels are fine.</li>{% endfor %}
+    </ul>
+    <h2 class="h6 mt-3">Recent orders</h2>
+    <ul class="list-group list-group-flush">
+      {% for order in recent %}<li class="list-group-item d-flex justify-content-between"><a href="{% url 'order_detail' order.pk %}">{{ order }}</a><span>{{ order.get_status_display }} · {{ order.total|money }}</span></li>
+      {% empty %}<li class="list-group-item text-muted">No orders yet.</li>{% endfor %}
+    </ul>
+  </div></div></div>
+</div>
+{{ charts|json_script:"chart-data" }}
+{% endblock %}
+{% block scripts %}
+{% load static %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

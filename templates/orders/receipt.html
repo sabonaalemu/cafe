@@ -1,0 +1,42 @@
+{% load cafe_tags %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Receipt #{{ order.pk }}</title>
+  <style>
+    body{font-family:monospace;width:{{ cafe.receipt_width_mm }}mm;margin:10px auto;font-size:12px;color:#000}
+    h1{font-size:16px;margin:4px 0} .center{text-align:center} table{width:100%;border-collapse:collapse}
+    td{padding:2px 0;vertical-align:top} td:last-child{text-align:right} hr{border:0;border-top:1px dashed #000}
+    img{max-width:60px} .actions{text-align:center;margin-top:16px}
+    @media print{.actions{display:none} body{margin:0} @page{margin:3mm}}
+  </style>
+</head>
+<body>
+  <div class="center">
+    {% if cafe.receipt_show_logo and cafe.logo %}<img src="{{ cafe.logo.url }}" alt="">{% endif %}
+    <h1>{{ cafe.name }}</h1>
+    <div>{{ cafe.address }}</div><div>{{ cafe.phone }}</div><div>{{ cafe.receipt_header }}</div>
+  </div>
+  <hr>
+  <div>Order #{{ order.pk }} · {{ order.created_at|date:"d/m/Y H:i" }}</div>
+  <div>{{ order.get_order_type_display }}{% if order.table %} · {{ order.table }}{% endif %}</div>
+  <div>Served by: {{ order.created_by.username|default:"-" }}</div>
+  {% if order.customer %}<div>Customer: {{ order.customer.name }}</div>{% endif %}
+  <hr>
+  <table>{% for i in order.items.all %}<tr><td>{{ i.quantity }} x {{ i.name }}</td><td>{{ i.line_total|money }}</td></tr>{% endfor %}</table>
+  <hr>
+  <table>
+    <tr><td>Subtotal</td><td>{{ order.subtotal|money }}</td></tr>
+    <tr><td>Discount</td><td>-{{ order.discount_amount|money }}</td></tr>
+    <tr><td>Tax ({{ order.tax_percent }}%)</td><td>{{ order.tax_amount|money }}</td></tr>
+    <tr><td><b>TOTAL ({{ cafe.currency }})</b></td><td><b>{{ order.total|money }}</b></td></tr>
+    {% if payment %}
+    <tr><td>{{ payment.get_method_display }}</td><td>{{ payment.tendered|money }}</td></tr>
+    <tr><td>Change</td><td>{{ payment.change|money }}</td></tr>
+    {% endif %}
+  </table>
+  <hr>
+  <div class="center"><b>{{ order.get_payment_status_display|upper }}</b><br>{{ cafe.receipt_footer }}</div>
+  <div class="actions"><button onclick="window.print()">Print receipt</button> <a href="{% url 'pos' %}">New order</a> · <a href="{% url 'order_detail' order.pk %}">View order</a></div>
+</body>
+</html>

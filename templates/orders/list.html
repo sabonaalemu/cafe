@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load cafe_tags %}
+{% block content %}
+<div class="page-head"><h1>Order history</h1><a class="btn btn-brand" href="{% url 'pos' %}">New order</a></div>
+<form class="row g-2 mb-3">
+  <div class="col-12 col-md"><input class="form-control" name="q" value="{{ params.q }}" placeholder="Order number, customer name or phone"></div>
+  <div class="col-6 col-md-2"><select class="form-select" name="status"><option value="">Any status</option>
+    {% for value, label in statuses %}<option value="{{ value }}" {% if params.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><select class="form-select" name="payment"><option value="">Any payment</option>
+    {% for value, label in payments %}<option value="{{ value }}" {% if params.payment == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><input class="form-control" type="date" name="date" value="{{ params.date }}"></div>
+  <div class="col-auto"><button class="btn btn-outline-secondary">Filter</button></div>
+</form>
+<div class="card"><div class="card-body table-responsive">
+  <table class="table table-hover align-middle">
+    <thead><tr><th>Order</th><th>Date</th><th>Type</th><th>Customer</th><th>Status</th><th>Payment</th><th class="text-end">Total</th></tr></thead>
+    <tbody>
+    {% for o in page_obj %}
+      <tr><td><a href="{% url 'order_detail' o.pk %}">#{{ o.pk }}</a></td>
+        <td>{{ o.created_at|date:"d M Y H:i" }}</td>
+        <td>{% if o.table %}{{ o.table }}{% else %}{{ o.get_order_type_display }}{% endif %}</td>
+        <td>{{ o.customer.name|default:"Walk-in" }}</td>
+        <td><span class="badge status-{{ o.status }}">{{ o.get_status_display }}</span></td>
+        <td>{{ o.get_payment_status_display }}</td>
+        <td class="text-end">{{ o.total|money }}</td></tr>
+    {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No orders found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% include "_pagination.html" %}
+</div></div>
+{% endblock %}
